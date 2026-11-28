@@ -10,6 +10,9 @@ The contract specification is composed by
 [docs/SYSTEM_SPEC.md](docs/SYSTEM_SPEC.md). It inherits the frozen behavior in
 [docs/V2_SYSTEM_SPEC.md](docs/V2_SYSTEM_SPEC.md) and defines intentional V3
 changes in [docs/V3_SYSTEM_SPEC.md](docs/V3_SYSTEM_SPEC.md). The
+[BLNT tokenomics overview](docs/TOKENOMICS.md) summarizes token utility, the
+mainnet launch allocation, backfill contracts, ongoing emissions, and burn
+paths. The
 [Blend V2 versus BLNT V3 safety and security comparison](docs/V2_V3_SECURITY_COMPARISON.md)
 evaluates the deployed V3 source against its inherited V2 baseline. The
 [immutable deployment security response plan](docs/IMMUTABLE_SECURITY_RESPONSE.md)
