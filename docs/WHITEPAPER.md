@@ -196,6 +196,33 @@ configured backstop take rate to the remaining interest, and suppliers receive
 the residual. These are accounting allocations rather than immediate direct
 payments.
 
+BLNT emissions and borrower interest use separate accounting bases. The 70/30
+emission split does not apply to borrower interest, and a pool's configured
+backstop take rate does not apply to BLNT emissions:
+
+```mermaid
+flowchart LR
+    subgraph emissions["BLNT emission flow"]
+        direction TB
+        emission["1 BLNT per elapsed second"]
+        emission --> backstop_emissions["70% backstop tranche<br/>Active, nonqueued eligible shares<br/>LP compounding"]
+        emission --> pool_emissions["30% pool tranche<br/>Configured supply and borrow positions<br/>Direct BLNT claims"]
+    end
+
+    subgraph interest["Borrower-interest flow"]
+        direction TB
+        gross_interest["Gross borrower interest"]
+        gross_interest --> protocol_credit["0.2% protocol credit<br/>Type-3 auction<br/>BLNT bid burned"]
+        gross_interest --> remaining_interest["Interest remaining after protocol fee"]
+        remaining_interest --> backstop_credit["Configured take rate<br/>Type-2 auction<br/>Tier-token bid donated"]
+        remaining_interest --> supplier_interest["Supplier residual"]
+    end
+```
+
+The take rate is configured per pool. The diagram shows allocation paths, not
+relative investment returns; realized results also depend on position size,
+utilization, tier funding, auction settlement, losses, and BLNT market value.
+
 BLNT V3 uses four auction categories:
 
 | Type | Purpose | Economic exchange |
