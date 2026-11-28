@@ -196,27 +196,20 @@ configured backstop take rate to the remaining interest, and suppliers receive
 the residual. These are accounting allocations rather than immediate direct
 payments.
 
-BLNT emissions and borrower interest use separate accounting bases. The 70/30
-emission split does not apply to borrower interest, and a pool's configured
-backstop take rate does not apply to BLNT emissions:
+Borrower interest uses a separate accounting base from the 70/30 BLNT emission
+split described in Section 8.3:
 
 ```mermaid
-flowchart LR
-    subgraph emissions["BLNT emission flow"]
-        direction TB
-        emission["1 BLNT per elapsed second"]
-        emission --> backstop_emissions["70% backstop tranche<br/>Active, nonqueued eligible shares<br/>LP compounding"]
-        emission --> pool_emissions["30% pool tranche<br/>Configured supply and borrow positions<br/>Direct BLNT claims"]
-    end
-
-    subgraph interest["Borrower-interest flow"]
-        direction TB
-        gross_interest["Gross borrower interest"]
-        gross_interest --> protocol_credit["0.2% protocol credit<br/>Type-3 auction<br/>BLNT bid burned"]
-        gross_interest --> remaining_interest["Interest remaining after protocol fee"]
-        remaining_interest --> backstop_credit["Configured take rate<br/>Type-2 auction<br/>Tier-token bid donated"]
-        remaining_interest --> supplier_interest["Supplier residual"]
-    end
+flowchart TB
+    gross_interest["Gross borrower interest"]
+    gross_interest --> protocol_credit["0.2% protocol credit"]
+    protocol_credit --> type_3["Type-3 auction"]
+    type_3 --> burn["BLNT bid burned"]
+    gross_interest --> remaining_interest["Interest remaining after protocol fee"]
+    remaining_interest --> backstop_credit["Configured backstop take rate"]
+    backstop_credit --> type_2["Type-2 auction"]
+    type_2 --> donation["Tier-token bid donated"]
+    remaining_interest --> supplier_interest["Supplier residual"]
 ```
 
 The take rate is configured per pool. The diagram shows allocation paths, not
@@ -315,6 +308,20 @@ checkpointed, corresponding to 86,400 BLNT per day or 31,536,000 BLNT per
 
 - **70% for active backstop shares** in canonical BLNT-bearing tiers; and
 - **30% for pool-configured supply and borrow positions.**
+
+The emission split is independent of the borrower-interest allocations in
+Section 6:
+
+```mermaid
+flowchart TB
+    emission["1 BLNT per elapsed second"]
+    emission --> backstop_emissions["70% backstop tranche"]
+    backstop_emissions --> eligible_shares["Active, nonqueued eligible shares"]
+    eligible_shares --> compounded_lp["Single-sided BLNT LP compounding"]
+    emission --> pool_emissions["30% pool tranche"]
+    pool_emissions --> pool_positions["Configured supply and borrow positions"]
+    pool_positions --> direct_claims["Direct BLNT claims"]
+```
 
 Backstop claims perform a single-sided BLNT deposit into the originating
 canonical Comet pool and credit the resulting LP shares to the same tier and
