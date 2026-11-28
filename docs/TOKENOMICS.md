@@ -289,7 +289,10 @@ supply reduction.
 
 ## 8. Supply accounting
 
-At any ledger, cumulative BLNT minted can be described as:
+### 8.1 Total supply
+
+For this overview, `total supply` means BLNT that has been issued and has not
+been burned. At any ledger, cumulative BLNT minted can be described as:
 
 ```text
 2,000,000 liquidity premint
@@ -298,16 +301,65 @@ At any ledger, cumulative BLNT minted can be described as:
 + any completed future protocol-replacement drops
 ```
 
-Outstanding BLNT supply is cumulative minted BLNT minus cumulative BLNT burns.
-Outstanding supply is not the same as circulating supply: the backfill
-contract may custody unvested claims, grants, and conversion reserves, and
-other contracts or liquidity pools may custody BLNT for separate purposes.
+Total BLNT supply at that ledger is:
+
+```text
+cumulative BLNT minted
+- cumulative BLNT burned through protocol-fee auctions
+- any unused BLNT conversion reserve burned after finalization
+```
+
+Moving already-issued BLNT among the backfill contract, supplemental lockup-
+backfill contract, wallets, liquidity pools, backstop positions, or other
+contracts does not change total supply. In particular, the supplemental
+lockup backfill is funded from the original contributor-grant allocation and
+must not be added to minted supply a second time. A successful legacy
+conversion burns BLND rather than BLNT, so it also does not reduce BLNT total
+supply.
+
+### 8.2 Circulating supply
+
+Circulating supply is a classification within total supply, not a separate
+mint or an immutable contract field. Under this overview's conservative
+convention, BLNT enters circulation after it leaves issuance or distribution
+escrow and becomes controlled by a holder or deployed in a holder-accessible
+market or protocol position.
+
+The 150-million-BLNT initial drop did not all enter circulation when minted:
+backfill and grant amounts enter under this convention as they are claimed,
+while conversion-reserve BLNT enters as successful conversions transfer it to
+holders. Any unused conversion reserve instead leaves total supply when it is
+burned at finalization.
+
+At a specific ledger, circulating supply can be calculated as:
+
+```text
+total BLNT supply
+- BLNT still held by the original backfill contract for unclaimed backfill,
+  contributor-grant, and active conversion-reserve obligations
+- BLNT held by the supplemental lockup-backfill contract for unclaimed
+  replacement allocations
+- minted BLNT still held by protocol contracts pending distribution
+- any other specifically identified balance that remains programmatically
+  unavailable for circulation
+```
+
+Under this convention, vested but unclaimed backfill or grant BLNT remains
+noncirculating until it is transferred out of the distribution contract.
+Claimed BLNT held in a wallet counts as circulating. BLNT held in canonical
+liquidity-pool reserves or compounded into holder backstop positions also
+counts as circulating because it has already left issuance escrow and is
+economically deployed. Emissions increase total supply when minted; they enter
+circulating supply when transferred to or compounded for eligible positions.
 
 For this reason, this document does not publish a static "circulating supply"
-number. Current minted, burned, contract-custodied, vested, claimable, and
-holder balances should be derived from current on-chain state using explicit
-definitions. Allocation totals must not be added to supply when they merely
-subdivide BLNT that was already minted.
+number. A current report should identify its ledger, enumerate every excluded
+contract balance, and state whether claimable-but-unclaimed emissions are
+treated as circulating. Data providers using a different convention should
+publish that difference. Current minted, burned, contract-custodied, vested,
+claimable, and holder balances must be derived from current on-chain state;
+allocation totals must not be added to supply when they merely subdivide BLNT
+that was already minted.
 
 ## 9. Verification sources
 
