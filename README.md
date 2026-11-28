@@ -6,7 +6,10 @@ independently developed and is not an official Blend release.
 
 ## Documentation
 
-The contract specification is composed by
+The [BLNT Protocol whitepaper](docs/WHITEPAPER.md) provides a non-normative
+overview of the protocol's architecture, lending markets, tiered backstop,
+auctions, token economics, control model, deployment, and material risks. The
+contract specification is composed by
 [docs/SYSTEM_SPEC.md](docs/SYSTEM_SPEC.md). It inherits the frozen behavior in
 [docs/V2_SYSTEM_SPEC.md](docs/V2_SYSTEM_SPEC.md) and defines intentional V3
 changes in [docs/V3_SYSTEM_SPEC.md](docs/V3_SYSTEM_SPEC.md). The
