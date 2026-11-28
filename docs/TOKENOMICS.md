@@ -286,6 +286,11 @@ A successful legacy conversion separately burns the received legacy BLND. It
 does not burn the BLNT paid to the converter and must not be counted as a BLNT
 supply reduction.
 
+The two mechanisms above are the protocol-defined BLNT burn paths. Separately,
+a BLNT holder may authorize the Stellar Asset Contract to burn BLNT from that
+holder's own balance. Any such voluntary holder burn also reduces total supply,
+even though it is not a protocol-fee-auction or conversion-reserve burn.
+
 ## 8. Supply accounting
 
 ### 8.1 Total supply
@@ -304,9 +309,15 @@ Total BLNT supply at that ledger is:
 
 ```text
 cumulative BLNT minted
-- cumulative BLNT burned through protocol-fee auctions
-- any unused BLNT conversion reserve burned after finalization
+- cumulative BLNT burned through all valid burn paths
 ```
+
+Cumulative burns therefore include protocol-fee-auction burns, any unused
+conversion reserve burned after finalization, voluntary holder-authorized
+Stellar Asset Contract burns, and any other ledger operation that permanently
+destroys BLNT. A total-supply calculation must derive the complete burn total
+from ledger history rather than summing only the two protocol-defined burn
+categories.
 
 Moving already-issued BLNT among the backfill contract, supplemental lockup-
 backfill contract, wallets, liquidity pools, backstop positions, or other
