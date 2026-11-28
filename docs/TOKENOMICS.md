@@ -110,7 +110,12 @@ are public.
 The complete 25-million-BLNT grant lane consists of three immutable
 allocations. The committed deployment record publishes their count, aggregate,
 and manifest digest. The constructor arguments and on-chain contract state are
-public, while the repository does not duplicate the recipient manifest.
+public, while the repository does not duplicate the recipient manifest. Of
+this lane, 5 million BLNT was designated for YieldBlox DAO. Separately,
+3,744,240.5803143 BLNT from the same 25-million-BLNT lane was used to fund the
+supplemental lockup backfill described below. These are non-overlapping uses,
+leaving 16,255,759.4196857 BLNT of the contributor-grant allocation for its
+other purposes.
 
 ### 2.3 Legacy BLND conversion
 
@@ -140,11 +145,12 @@ was inaccessible from or omitted by the original claimant manifest.
 
 This supplemental amount must not be added to the launch issuance totals. The
 contract has no mint authority and does not modify the original 74-million-
-BLNT backfill. It is funded voluntarily with BLNT that was already issued.
-The designed funding path uses one of the original contributor-grant streams,
-while direct voluntary funding is also permitted. Its vesting uses the
-original 360-day contributor-grant epoch rather than starting a new issuance
-schedule.
+BLNT backfill. Its 3,744,240.5803143 BLNT allocation came from BLNT already
+issued through the contributor-grant lane, separately from the 5 million BLNT
+designated for YieldBlox DAO. It therefore does not represent additional
+issuance or a fourth lane of the launch drop. Direct voluntary funding is also
+permitted. Its vesting uses the original 360-day contributor-grant epoch rather
+than starting a new issuance schedule.
 
 The exact beneficiaries, allocations, contract bindings, artifact provenance,
 and deployment transaction are recorded in
