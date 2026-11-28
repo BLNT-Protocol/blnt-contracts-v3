@@ -110,12 +110,11 @@ are public.
 The complete 25-million-BLNT grant lane consists of three immutable
 allocations. The committed deployment record publishes their count, aggregate,
 and manifest digest. The constructor arguments and on-chain contract state are
-public, while the repository does not duplicate the recipient manifest. Of
-this lane, 5 million BLNT was designated for YieldBlox DAO. Separately,
-3,744,240.5803143 BLNT from the same 25-million-BLNT lane was used to fund the
-supplemental lockup backfill described below. These are non-overlapping uses,
-leaving 16,255,759.4196857 BLNT of the contributor-grant allocation for its
-other purposes.
+public, while the repository does not duplicate the recipient manifest. Of the
+25 million BLNT reserved for contributor grants, 5 million BLNT was reserved
+for YieldBlox DAO and 3,744,240.5803143 BLNT was reserved for the supplemental
+lockup backfill described below. The remaining 16,255,759.4196857 BLNT was
+reserved for BLNT Protocol contributors.
 
 ### 2.3 Legacy BLND conversion
 
