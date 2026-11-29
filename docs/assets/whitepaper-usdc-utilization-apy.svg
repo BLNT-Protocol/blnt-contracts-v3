@@ -50,8 +50,8 @@
 
   <text class="axis-label" x="470" y="492" text-anchor="middle">Utilization (%)</text>
   <text class="axis-label" x="24" y="240" text-anchor="middle" transform="rotate(-90 24 240)">Estimated APY (%)</text>
-  <text class="fixed-limit" x="803" y="397" text-anchor="end">Fixed Pool borrowing disabled</text>
-  <text class="yield-limit" x="842" y="417" text-anchor="end">YieldBlent Pool borrowing disabled</text>
+  <text class="fixed-limit" x="803" y="397" text-anchor="end">Fixed Pool borrowing maximum: 90%</text>
+  <text class="yield-limit" x="842" y="417" text-anchor="end">YieldBlent borrowing maximum: 95%</text>
 
   <polyline points="90,377.4 170,368.5 250,359.5 330,350.5 410,341.5 490,332.3 570,323.2 650,314.0 730,304.8 770,229.2 810,150.5 850,68.6" fill="none" stroke="#be123c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
   <polyline points="90,430 170,425.2 250,418.9 330,411.3 410,402.2 490,391.7 570,379.7 650,366.1 730,351.1 770,296.2 810,233.6 850,162.7" fill="none" stroke="#2563eb" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>

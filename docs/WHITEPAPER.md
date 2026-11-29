@@ -148,13 +148,15 @@ ratio of debt to the pool contract's wallet balance. As utilization approaches
 100%, the reserve has progressively less unborrowed liquidity available for
 supplier withdrawals.
 
-Each reserve has its own base rate, target utilization, rate slopes, maximum
-allowed utilization, and reactive rate modifier. The borrow curve rises to its
-target, steepens between the target and 95% utilization, and becomes sharply
-more expensive above 95%. Time spent above the target raises the modifier;
-time spent below it lowers the modifier, within fixed bounds. Supplier rates
-increase with the borrower rate and utilization but receive only the interest
-remaining after the protocol fee and configured backstop take rate.
+Each reserve has its own base rate, target utilization, rate increments,
+maximum allowed utilization, and reactive rate modifier. The borrow rate uses
+three piecewise utilization segments: through the target, between the target
+and 95%, and above 95%. The configured increments determine the slope of each
+segment and are not required to make every successive segment steeper. Time
+spent above the target raises the modifier; time spent below it lowers the
+modifier, within fixed bounds. Supplier rates increase with the borrower rate
+and utilization but receive only the interest remaining after the protocol fee
+and configured backstop take rate.
 
 ![Illustrative supplier and borrower APY curves as utilization rises](assets/whitepaper-usdc-utilization-apy.svg)
 
@@ -365,7 +367,7 @@ The launch timestamp fixes the following UTC milestones:
 | --- | --- | --- |
 | Ownership backfill fully vested | April 23, 2027 at 19:30:03 | The 180-day ownership allocations are fully vested; unclaimed allocations remain claimable |
 | Legacy BLND conversion deadline | July 22, 2027 at 19:30:03 | New swaps fail at or after this timestamp; permissionless finalization can then burn the unused BLNT conversion reserve |
-| Contributor grants and supplemental lockup backfill fully vested | October 20, 2027 at 19:30:03 | The 360-day allocations are fully vested; unclaimed allocations remain claimable |
+| Contributor grants and supplemental lockup backfill fully vested | October 20, 2027 at 19:30:03 | The 360-day allocations are fully vested. Original contributor grants remain claimable; supplemental claims are operationally intended to remain open, subject to the emergency custody-recovery mechanism described in the tokenomics overview |
 
 ### 8.3 Ongoing emissions
 
@@ -411,14 +413,19 @@ supplemental claims, pending protocol distributions, and holder-accessible
 positions.
 
 The emitter retains a permissionless future-backstop replacement process. A
-candidate must declare its comparison token, satisfy the strict designated-
-token balance test, remain queued for 31 days, and be revalidated during a
-seven-day execution window. A successful future recipient may use one bounded
-migration drop of at most 50 million BLNT, including no more than 10 million
-BLNT of migration backfill. No administrator can bypass that process. Replacing
-the emitter's backstop recipient does not upgrade existing pools or
-automatically migrate user positions; successor contracts and voluntary user
-movement remain separate.
+candidate must hold strictly more of the emitter's current designated token
+than the incumbent and must declare the next comparison token that would apply
+after a successful replacement. It must remain queued for 31 days and be
+revalidated during a seven-day execution window. A successful future recipient
+contract address may use at most one bounded drop with an aggregate ceiling of
+50 million BLNT. The V3 migration-candidate implementation partitions that
+allowance into at most 40 million BLNT for its immutable recipient list and at
+most 10 million BLNT of migration backfill; the emitter itself does not require
+that 40/10 partition from a successor implementation. No administrator can
+bypass the replacement or aggregate-drop constraints. Replacing the emitter's
+backstop recipient does not upgrade existing pools or automatically migrate
+user positions; successor contracts and voluntary user movement remain
+separate.
 
 The complete issuance, allocation, utility, vesting, conversion, burn, and
 supply-accounting rules are summarized in the
@@ -426,10 +433,11 @@ supply-accounting rules are summarized in the
 
 ## 9. Control, immutability, and incident response
 
-The deployed pool, backstop, factory, emitter, and supporting contracts cannot
-be patched in place. Their source and dependency pins are frozen to the exact
-mainnet WASMs, and CI verifies rebuilt artifact hashes against the deployment
-records.
+The deployed pool, backstop, factory, and emitter cannot be patched in place.
+Their source and dependency pins are frozen to the exact mainnet WASMs, and CI
+verifies the rebuilt hashes of those four core workspace artifacts against the
+deployment records. Supporting contracts and external dependencies have their
+own deployment provenance, verification records, and authority models.
 
 Immutability does not mean that every parameter is fixed. Pool-local
 administrators retain the bounded operations exposed by the pool ABI, such as

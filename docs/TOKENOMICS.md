@@ -61,9 +61,10 @@ flowchart TB
     ongoing --> backstop_tranche["70% backstop-depositor tranche"]
     ongoing --> pool_tranche["30% pool supply-and-borrow tranche"]
 
-    issuance --> replacement["Qualified future protocol replacement<br/>Up to 50,000,000 BLNT per replacement"]
-    replacement --> recipient_drop["Recipient-list drop<br/>Up to 40,000,000 BLNT"]
-    replacement --> migration_backfill["Migration backfill<br/>Up to 10,000,000 BLNT"]
+    issuance --> replacement["Qualified future recipient contract<br/>One-time aggregate ceiling: 50,000,000 BLNT"]
+    replacement --> v3_split["V3 migration-candidate implementation"]
+    v3_split --> recipient_drop["Recipient-list drop<br/>Up to 40,000,000 BLNT"]
+    v3_split --> migration_backfill["Migration backfill<br/>Up to 10,000,000 BLNT"]
 
     conversion --> unused_conversion["Unused reserve after conversion deadline"]
     unused_conversion --> burns["BLNT burned"]
@@ -193,6 +194,13 @@ The separate contract's
 [system specification](https://github.com/BLNT-Protocol/blnt-lockup-backfill-contract/blob/main/docs/SYSTEM_SPEC.md)
 defines its funding and claim behavior.
 
+Supplemental claims do not expire merely because time passes and are
+operationally intended to remain open. The immutable owner nevertheless has an
+owner-authorized `expire_claims` safety mechanism that permanently closes the
+claims and refunds all remaining BLNT custody to that owner. This mechanism
+exists to prevent tokens from becoming stranded in the contract and is not
+intended for normal operation.
+
 ## 4. BLNT utility
 
 BLNT utility comes from specific protocol operations. Holding raw BLNT alone
@@ -320,17 +328,29 @@ together with the inherited rules in
 ## 6. Future protocol-replacement drops
 
 The emitter retains the permissionless, economically qualified backstop-
-replacement mechanism described by the V3 specification. A future replacement
-does not change the one-BLNT-per-second emission rate, but a newly selected
-recipient may use one bounded migration drop:
+replacement mechanism described by the V3 specification. A candidate qualifies
+by holding strictly more of the emitter's current designated token than the
+incumbent and declares the next comparison token that would govern a later
+replacement. A successful replacement does not change the one-BLNT-per-second
+emission rate. Each recipient contract address may use the drop at most once
+while selected, with an emitter-enforced aggregate ceiling of 50 million BLNT.
+
+The V3 migration-candidate implementation further partitions that allowance
+as:
 
 - at most 40 million BLNT for its immutable recipient list; plus
 - at most 10 million BLNT of migration backfill;
-- with a combined ceiling of 50 million BLNT for that replacement.
+- with a combined ceiling of 50 million BLNT for that recipient contract.
 
-The queue, strict designated-token balance comparison, 31-day waiting period,
-finalization window, and candidate revalidation constrain replacement. No
-administrator can bypass that process or create an alternate drop path.
+The 40/10 partition is a V3 backstop implementation policy, not an additional
+emitter invariant. A successor implementation may partition its one-time drop
+differently, but the immutable emitter still enforces the 50-million-BLNT
+aggregate ceiling.
+
+The queue, strict current-designated-token balance comparison, 31-day waiting
+period, finalization window, and candidate revalidation constrain replacement.
+No administrator can bypass that process or create an alternate emitter drop
+path.
 
 ## 7. BLNT burn paths
 
