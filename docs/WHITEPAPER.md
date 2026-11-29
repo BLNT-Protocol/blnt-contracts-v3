@@ -153,10 +153,11 @@ maximum allowed utilization, and reactive rate modifier. The borrow rate uses
 three piecewise utilization segments: through the target, between the target
 and 95%, and above 95%. The configured increments determine the slope of each
 segment and are not required to make every successive segment steeper. Time
-spent above the target raises the modifier; time spent below it lowers the
-modifier, within fixed bounds. Supplier rates increase with the borrower rate
-and utilization but receive only the interest remaining after the protocol fee
-and configured backstop take rate.
+spent above the target raises the modifier; time spent at positive utilization
+below the target lowers it, within fixed bounds. At zero utilization, the
+modifier remains frozen while the reserve update timestamp advances. Supplier
+rates increase with the borrower rate and utilization but receive only the
+interest remaining after the protocol fee and configured backstop take rate.
 
 ![Illustrative supplier and borrower APY curves as utilization rises](assets/whitepaper-usdc-utilization-apy.svg)
 
