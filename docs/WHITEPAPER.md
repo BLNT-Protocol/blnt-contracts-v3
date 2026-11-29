@@ -129,7 +129,69 @@ sizing, and several auction calculations. Oracle availability and correctness
 are therefore critical pool-specific dependencies. Asset prices shown by an
 interface do not replace the exact oracle values used by the contracts.
 
-### 4.2 Liquidation and bad debt
+### 4.2 Utilization and rate response
+
+Utilization is calculated independently for each reserve. It compares current
+borrower debt, including accrued interest, with the underlying value represented
+by all supplier shares:
+
+```text
+utilization = min(100%, total borrower liabilities / total supplier claims)
+```
+
+The contract derives total borrower liabilities by multiplying aggregate
+dTokens by the current debt exchange rate and rounding up. It derives total
+supplier claims by multiplying aggregate bTokens by the current supplier
+exchange rate and rounding down. The final seven-decimal ratio is also rounded
+up; zero liabilities produce zero utilization. Utilization is therefore not the
+ratio of debt to the pool contract's wallet balance. As utilization approaches
+100%, the reserve has progressively less unborrowed liquidity available for
+supplier withdrawals.
+
+Each reserve has its own base rate, target utilization, rate increments,
+maximum allowed utilization, and reactive rate modifier. The borrow rate uses
+three piecewise utilization segments: through the target, between the target
+and 95%, and above 95%. The configured increments determine the slope of each
+segment and are not required to make every successive segment steeper. Time
+spent above the target raises the modifier; time spent at positive utilization
+below the target lowers it, within fixed bounds. At zero utilization, the
+modifier remains frozen while the reserve update timestamp advances. Supplier
+rates increase with the borrower rate and utilization but receive only the
+interest remaining after the protocol fee and configured backstop take rate.
+
+![Illustrative supplier and borrower APY curves as utilization rises](assets/whitepaper-usdc-utilization-apy.svg)
+
+The graph illustrates the initial USDC rate parameters shared by the Fixed and
+YieldBlent deployment records: 80% target utilization, 3% base rate, 4% first
+slope, 12% second slope, a 1.0 rate modifier, a 20% backstop take rate, and the
+immutable 0.2% protocol fee. It uses the client convention of daily compounding
+for estimated borrower APY and weekly compounding for estimated supplier APY.
+The curves exclude BLNT emissions, assume the inputs remain constant for a
+year, and are illustrative rather than promised returns. Other reserves and
+later valid configurations can produce different curves.
+
+![Illustrative supplier and borrower APY curves from 95% to 100% utilization](assets/whitepaper-usdc-stress-apy.svg)
+
+The stress-region graph uses a logarithmic APY axis because the configured
+third slope makes the projected rates rise by orders of magnitude. Under the
+same static assumptions, estimated borrower APY rises from approximately 20.9%
+at 95% utilization to 17,202.7% at 100%, while estimated supplier APY rises
+from approximately 15.5% to 5,288.6%. A borrow is rejected if its final
+utilization would exceed the reserve's configured maximum. The Fixed pool's
+initial USDC maximum is 90%, and YieldBlent's is 95%. A borrow ending exactly
+at the applicable maximum passes this boundary check, subject to all other
+checks. The Fixed pool therefore cannot enter the illustrated stress region
+through a new borrow, while YieldBlent may accept one ending exactly at 95%
+but not above it.
+
+Supplier withdrawals use a separate liquidity boundary: they may raise
+utilization above the borrowing maximum provided final utilization remains
+below 100% and all other checks pass. Continued liability accrual or a
+reduction in supplier claims can also raise utilization; supplier deposits and
+borrower repayments reduce it. The extreme annualized projections are a
+deterrent signal and are unlikely to remain constant for a full year.
+
+### 4.3 Liquidation and bad debt
 
 An unhealthy position may enter a permissionless user-liquidation auction.
 The auction transfers a time-scaled combination of liabilities and collateral
@@ -142,7 +204,7 @@ is exhausted, the remaining loss is applied to suppliers of the affected
 reserve. Backstop capital reduces supplier exposure; it does not guarantee
 that suppliers cannot lose principal.
 
-### 4.3 Pool status and administration
+### 4.4 Pool status and administration
 
 Pool status restricts risk-increasing operations when queued backstop
 withdrawals become large relative to transferable active backstop value.
@@ -300,6 +362,14 @@ BLNT legacy BLND conversion reserve. The separately deployed supplemental
 lockup backfill reuses already-issued contributor-grant BLNT and does not add
 to total supply.
 
+The launch timestamp fixes the following UTC milestones:
+
+| Milestone | Date and time (UTC) | Effect |
+| --- | --- | --- |
+| Ownership backfill fully vested | April 23, 2027 at 19:30:03 | The 180-day ownership allocations are fully vested; unclaimed allocations remain claimable |
+| Legacy BLND conversion deadline | July 22, 2027 at 19:30:03 | New swaps fail at or after this timestamp; permissionless finalization can then burn the unused BLNT conversion reserve |
+| Contributor grants and supplemental lockup backfill fully vested | October 20, 2027 at 19:30:03 | The 360-day allocations are fully vested. Original contributor grants remain claimable; supplemental claims are operationally intended to remain open, subject to the emergency custody-recovery mechanism described in the tokenomics overview |
+
 ### 8.3 Ongoing emissions
 
 The emitter mints one BLNT per elapsed second when distribution is
@@ -344,14 +414,19 @@ supplemental claims, pending protocol distributions, and holder-accessible
 positions.
 
 The emitter retains a permissionless future-backstop replacement process. A
-candidate must declare its comparison token, satisfy the strict designated-
-token balance test, remain queued for 31 days, and be revalidated during a
-seven-day execution window. A successful future recipient may use one bounded
-migration drop of at most 50 million BLNT, including no more than 10 million
-BLNT of migration backfill. No administrator can bypass that process. Replacing
-the emitter's backstop recipient does not upgrade existing pools or
-automatically migrate user positions; successor contracts and voluntary user
-movement remain separate.
+candidate must hold strictly more of the emitter's current designated token
+than the incumbent and must declare the next comparison token that would apply
+after a successful replacement. It must remain queued for 31 days and be
+revalidated during a seven-day execution window. A successful future recipient
+contract address may use at most one bounded drop with an aggregate ceiling of
+50 million BLNT. The V3 migration-candidate implementation partitions that
+allowance into at most 40 million BLNT for its immutable recipient list and at
+most 10 million BLNT of migration backfill; the emitter itself does not require
+that 40/10 partition from a successor implementation. No administrator can
+bypass the replacement or aggregate-drop constraints. Replacing the emitter's
+backstop recipient does not upgrade existing pools or automatically migrate
+user positions; successor contracts and voluntary user movement remain
+separate.
 
 The complete issuance, allocation, utility, vesting, conversion, burn, and
 supply-accounting rules are summarized in the
@@ -359,10 +434,11 @@ supply-accounting rules are summarized in the
 
 ## 9. Control, immutability, and incident response
 
-The deployed pool, backstop, factory, emitter, and supporting contracts cannot
-be patched in place. Their source and dependency pins are frozen to the exact
-mainnet WASMs, and CI verifies rebuilt artifact hashes against the deployment
-records.
+The deployed pool, backstop, factory, and emitter cannot be patched in place.
+Their source and dependency pins are frozen to the exact mainnet WASMs, and CI
+verifies the rebuilt hashes of those four core workspace artifacts against the
+deployment records. Supporting contracts and external dependencies have their
+own deployment provenance, verification records, and authority models.
 
 Immutability does not mean that every parameter is fixed. Pool-local
 administrators retain the bounded operations exposed by the pool ABI, such as
@@ -396,10 +472,19 @@ specific failure modes; they do not eliminate financial or technical risk.
 | Reserve-token and issuer risk | Upgradeable, clawbackable, deauthorizable, rebasing, fee-charging, or dishonest assets can impair custody and exits |
 | Access-controller risk | A permissioned pool depends on external controller correctness and availability for gated operations |
 | Liquidity and auction risk | Withdrawals, liquidations, bad-debt transfers, and interest realization depend on available assets and willing fillers |
-| Canonical LP pricing risk | Current Comet reserve composition, rather than a TWAP, affects tier valuation, emissions, and protocol-fee auction pricing |
+| Canonical Comet composition and pricing risk | Current Comet reserves determine tier valuation and the underlying-BLNT weights used to divide backstop emissions first among reward-zone pools and then among each pool's eligible BLNT-bearing tiers. Within a tier, users share the resulting emission stream in proportion to their active shares. Separately, the reserve-implied BLNT price, rather than a TWAP, anchors protocol-fee auctions. |
 | Administrative configuration risk | Pool-local parameters, reserve choices, and emission weights can be poor without violating the protocol |
 | BLNT economic risk | Fixed token issuance, vesting, conversions, market sales, liquidity depth, and future migration drops can dilute or pressure price |
 | Runtime and storage risk | Stellar, Soroban, RPC, ledger limits, and contract-state expiration remain external operational dependencies |
+
+Backfill claims may trigger Soroban storage rent when the contract's persistent
+entries fall below their 90-day renewal threshold. The entries were initially
+funded for 120 days and are extended to 180 days when renewed, so without
+proactive maintenance the first claimant after roughly each subsequent 90-day
+interval may bear the renewal cost. BLNT Protocol intends to monitor and
+proactively extend these entries so that this recurring cost is not unexpectedly
+imposed on a claimant. This is an operational mitigation rather than an on-chain
+guarantee, and storage pricing may change.
 
 Backstop positions may lose part or all of their tier value. Suppliers may lose
 value after backstop exhaustion or reserve-custody loss. Borrowers may be

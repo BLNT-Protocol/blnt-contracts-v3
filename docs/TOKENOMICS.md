@@ -35,6 +35,39 @@ deployed mechanisms described below:
 4. bounded one-time drops associated with a future qualified protocol
    replacement.
 
+### 1.1 Issuance and allocation overview
+
+The diagram distinguishes new BLNT issuance from allocations of BLNT that has
+already been issued. In particular, the supplemental lockup backfill is funded
+from the contributor-grant lane and is not an additional issuance source.
+
+```mermaid
+flowchart TB
+    issuance["BLNT issuance"]
+
+    issuance --> launch["Fixed launch issuance<br/>152,000,000 BLNT"]
+    launch --> premint["Liquidity premint<br/>2,000,000 BLNT"]
+    premint --> usdc_lp["Canonical BLNT:USDC liquidity<br/>1,000,000 BLNT"]
+    premint --> xlm_lp["Canonical BLNT:XLM liquidity<br/>1,000,000 BLNT"]
+    launch --> backfill["BLNT Backfill contract<br/>150,000,000 BLNT"]
+    backfill --> ownership["Pre-incident ownership backfill<br/>74,000,000 BLNT"]
+    backfill --> grants["Contributor grants<br/>25,000,000 BLNT"]
+    backfill --> conversion["Legacy BLND conversion reserve<br/>51,000,000 BLNT"]
+    grants --> yieldblox["YieldBlox DAO<br/>5,000,000 BLNT"]
+    grants --> supplemental["Supplemental lockup backfill<br/>3,744,240.5803143 BLNT<br/>Not additional issuance"]
+    grants --> contributors["BLNT Protocol contributors<br/>16,255,759.4196857 BLNT"]
+
+    issuance --> ongoing["Ongoing emitter issuance<br/>1 BLNT per elapsed second"]
+    ongoing --> backstop_tranche["70% backstop-depositor tranche"]
+    ongoing --> pool_tranche["30% pool supply-and-borrow tranche"]
+
+    issuance --> replacement["Qualified future recipient contract<br/>One-time aggregate ceiling: 50,000,000 BLNT"]
+
+    conversion --> unused_conversion["Unused reserve after conversion deadline"]
+    unused_conversion --> burns["BLNT burned"]
+    protocol_fees["Protocol-fee auction<br/>BLNT bids"] --> burns
+```
+
 The [mainnet token record](../deployments/mainnet-v3-token.json) captures the
 issuer lock, administrator handoff, premint, and transaction evidence. The
 [core deployment record](../deployments/mainnet-v3-core.json) captures the
@@ -158,6 +191,13 @@ The separate contract's
 [system specification](https://github.com/BLNT-Protocol/blnt-lockup-backfill-contract/blob/main/docs/SYSTEM_SPEC.md)
 defines its funding and claim behavior.
 
+Supplemental claims do not expire merely because time passes and are
+operationally intended to remain open. The immutable owner nevertheless has an
+owner-authorized `expire_claims` safety mechanism that permanently closes the
+claims and refunds all remaining BLNT custody to that owner. This mechanism
+exists to prevent tokens from becoming stranded in the contract and is not
+intended for normal operation.
+
 ## 4. BLNT utility
 
 BLNT utility comes from specific protocol operations. Holding raw BLNT alone
@@ -172,7 +212,26 @@ rights.
 | Backstop emissions | BLNT compounded into a canonical LP tier | Active, nonqueued shares in canonical BLNT-bearing tiers may earn the 70% backstop emission tranche. A successful claim joins BLNT into the originating LP and credits additional active shares. |
 | Supply and borrow emissions | BLNT | Pool administrators may configure eligible supplier and borrower positions to share the 30% pool emission tranche. Authorized claims pay the accrued BLNT. |
 | Protocol-fee auction bidding | BLNT | A type-3 auction filler bids raw BLNT for accrued reserve-asset protocol credit. The exact BLNT bid is burned atomically. |
-| Protocol-replacement qualification | Canonical BLNT:XLM LP token | A candidate backstop must satisfy the emitter's strict designated-token balance comparison and queue rules; the initial designated token is canonical BLNT:XLM LP. |
+| Protocol-replacement qualification | Current emitter-designated comparison token | A candidate backstop must satisfy the emitter's strict designated-token balance comparison and queue rules. The initial comparison token is canonical BLNT:XLM LP; each successful replacement installs its candidate-declared comparison token for subsequent qualifications. |
+
+The following asset-and-position lifecycle distinguishes raw BLNT, canonical
+BLNT-bearing LP tokens, and backstop shares. Its arrows show permitted utility
+paths, not guaranteed eligibility, liquidity, or returns.
+
+```mermaid
+flowchart TB
+    raw["Raw BLNT"]
+    raw --> pair["Pair with USDC or XLM"]
+    pair --> lp["Canonical BLNT-bearing LP token"]
+    lp --> backstop["Configured backstop tier"]
+    backstop --> shares["Tier shares"]
+    shares --> interest["Potential borrower-interest gains"]
+    shares --> losses["Loss, queue, LP-composition,<br/>and market risk"]
+    shares --> eligible["Active, nonqueued shares"]
+    eligible --> compounded["Compounded BLNT emissions"]
+
+    lp -->|BLNT:XLM LP only| replacement["Initial replacement qualification"]
+```
 
 ### 4.1 Liquidity and backstop participation
 
@@ -255,17 +314,29 @@ together with the inherited rules in
 ## 6. Future protocol-replacement drops
 
 The emitter retains the permissionless, economically qualified backstop-
-replacement mechanism described by the V3 specification. A future replacement
-does not change the one-BLNT-per-second emission rate, but a newly selected
-recipient may use one bounded migration drop:
+replacement mechanism described by the V3 specification. A candidate qualifies
+by holding strictly more of the emitter's current designated token than the
+incumbent and declares the next comparison token that would govern a later
+replacement. A successful replacement does not change the one-BLNT-per-second
+emission rate. Each recipient contract address may use the drop at most once
+while selected, with an emitter-enforced aggregate ceiling of 50 million BLNT.
+
+The V3 migration-candidate implementation further partitions that allowance
+as:
 
 - at most 40 million BLNT for its immutable recipient list; plus
 - at most 10 million BLNT of migration backfill;
-- with a combined ceiling of 50 million BLNT for that replacement.
+- with a combined ceiling of 50 million BLNT for that recipient contract.
 
-The queue, strict designated-token balance comparison, 31-day waiting period,
-finalization window, and candidate revalidation constrain replacement. No
-administrator can bypass that process or create an alternate drop path.
+The 40/10 partition is a V3 backstop implementation policy, not an additional
+emitter invariant. A successor implementation may partition its one-time drop
+differently, but the immutable emitter still enforces the 50-million-BLNT
+aggregate ceiling.
+
+The queue, strict current-designated-token balance comparison, 31-day waiting
+period, finalization window, and candidate revalidation constrain replacement.
+No administrator can bypass that process or create an alternate emitter drop
+path.
 
 ## 7. BLNT burn paths
 
