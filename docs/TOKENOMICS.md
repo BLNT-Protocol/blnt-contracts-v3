@@ -62,9 +62,6 @@ flowchart TB
     ongoing --> pool_tranche["30% pool supply-and-borrow tranche"]
 
     issuance --> replacement["Qualified future recipient contract<br/>One-time aggregate ceiling: 50,000,000 BLNT"]
-    replacement --> v3_split["V3 migration-candidate implementation"]
-    v3_split --> recipient_drop["Recipient-list drop<br/>Up to 40,000,000 BLNT"]
-    v3_split --> migration_backfill["Migration backfill<br/>Up to 10,000,000 BLNT"]
 
     conversion --> unused_conversion["Unused reserve after conversion deadline"]
     unused_conversion --> burns["BLNT burned"]
@@ -217,34 +214,23 @@ rights.
 | Protocol-fee auction bidding | BLNT | A type-3 auction filler bids raw BLNT for accrued reserve-asset protocol credit. The exact BLNT bid is burned atomically. |
 | Protocol-replacement qualification | Current emitter-designated comparison token | A candidate backstop must satisfy the emitter's strict designated-token balance comparison and queue rules. The initial comparison token is canonical BLNT:XLM LP; each successful replacement installs its candidate-declared comparison token for subsequent qualifications. |
 
-The diagram distinguishes raw BLNT, canonical BLNT-bearing LP tokens, and
-backstop shares. Its arrows show permitted utility paths, not guaranteed
-eligibility, liquidity, or returns.
+The following asset-and-position lifecycle distinguishes raw BLNT, canonical
+BLNT-bearing LP tokens, and backstop shares. Its arrows show permitted utility
+paths, not guaranteed eligibility, liquidity, or returns.
 
 ```mermaid
 flowchart TB
     raw["Raw BLNT"]
-
     raw --> pair["Pair with USDC or XLM"]
     pair --> lp["Canonical BLNT-bearing LP token"]
-    lp --> backstop["Deposit into a configured backstop tier"]
+    lp --> backstop["Configured backstop tier"]
     backstop --> shares["Tier shares"]
-    shares --> interest["Potential realized borrower-interest gains"]
-    shares --> losses["Bad-debt, queue, LP-composition,<br/>and market-risk exposure"]
-    shares --> eligible["Eligible active, nonqueued shares"]
-    eligible --> compounded["BLNT emissions compounded into the originating LP<br/>and credited as additional active shares"]
+    shares --> interest["Potential borrower-interest gains"]
+    shares --> losses["Loss, queue, LP-composition,<br/>and market risk"]
+    shares --> eligible["Active, nonqueued shares"]
+    eligible --> compounded["Compounded BLNT emissions"]
 
-    lp --> designated["Initial comparison token:<br/>canonical BLNT:XLM LP"]
-    designated --> replacement["Protocol-replacement qualification<br/>successful replacement installs its declared comparison token"]
-
-    raw --> fee_bid["Type-3 protocol-fee auction bid"]
-    fee_bid --> burned["BLNT bid burned"]
-    fee_bid --> reserve_lot["Reserve-asset lot received by filler"]
-
-    pool_position["Configured supplier or borrower position"] --> direct_claim["Direct raw-BLNT emission claim"]
-
-    raw --> passive["Held outside an eligible position"]
-    passive --> no_rights["No automatic yield, governance,<br/>or treasury right"]
+    lp -->|BLNT:XLM LP only| replacement["Initial replacement qualification"]
 ```
 
 ### 4.1 Liquidity and backstop participation
