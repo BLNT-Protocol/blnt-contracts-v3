@@ -13,9 +13,11 @@ derived from Blend and designed to support real-world assets.
 
 [V2_V3_PUBLIC_API.md](V2_V3_PUBLIC_API.md) is a non-normative review aid that
 compares the public backstop, pool, and pool-factory entry points and data
-types. [TOKENOMICS.md](TOKENOMICS.md) is a non-normative overview of BLNT
-utility, the mainnet launch allocation, backfill contracts, ongoing emissions,
-and burn paths.
+types. [WHITEPAPER.md](WHITEPAPER.md) is a non-normative overview of the
+protocol's purpose, architecture, economics, deployment, and risks.
+[TOKENOMICS.md](TOKENOMICS.md) is a non-normative overview of BLNT utility, the
+mainnet launch allocation, backfill contracts, ongoing emissions, and burn
+paths.
 
 Declarative behavioral requirements and the terms `MUST`, `MUST NOT`,
 `SHOULD`, and `MAY` in the normative specifications are acceptance criteria.
