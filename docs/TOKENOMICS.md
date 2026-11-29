@@ -35,6 +35,41 @@ deployed mechanisms described below:
 4. bounded one-time drops associated with a future qualified protocol
    replacement.
 
+### 1.1 Issuance and allocation overview
+
+The diagram distinguishes new BLNT issuance from allocations of BLNT that has
+already been issued. In particular, the supplemental lockup backfill is funded
+from the contributor-grant lane and is not an additional issuance source.
+
+```mermaid
+flowchart TB
+    issuance["BLNT issuance"]
+
+    issuance --> launch["Fixed launch issuance<br/>152,000,000 BLNT"]
+    launch --> premint["Liquidity premint<br/>2,000,000 BLNT"]
+    premint --> usdc_lp["Canonical BLNT:USDC liquidity<br/>1,000,000 BLNT"]
+    premint --> xlm_lp["Canonical BLNT:XLM liquidity<br/>1,000,000 BLNT"]
+    launch --> backfill["BLNT Backfill contract<br/>150,000,000 BLNT"]
+    backfill --> ownership["Pre-incident ownership backfill<br/>74,000,000 BLNT"]
+    backfill --> grants["Contributor grants<br/>25,000,000 BLNT"]
+    backfill --> conversion["Legacy BLND conversion reserve<br/>51,000,000 BLNT"]
+    grants --> yieldblox["YieldBlox DAO<br/>5,000,000 BLNT"]
+    grants --> supplemental["Supplemental lockup backfill<br/>3,744,240.5803143 BLNT<br/>Not additional issuance"]
+    grants --> contributors["BLNT Protocol contributors<br/>16,255,759.4196857 BLNT"]
+
+    issuance --> ongoing["Ongoing emitter issuance<br/>1 BLNT per elapsed second"]
+    ongoing --> backstop_tranche["70% backstop-depositor tranche"]
+    ongoing --> pool_tranche["30% pool supply-and-borrow tranche"]
+
+    issuance --> replacement["Qualified future protocol replacement<br/>Up to 50,000,000 BLNT per replacement"]
+    replacement --> recipient_drop["Recipient-list drop<br/>Up to 40,000,000 BLNT"]
+    replacement --> migration_backfill["Migration backfill<br/>Up to 10,000,000 BLNT"]
+
+    conversion --> unused_conversion["Unused reserve after conversion deadline"]
+    unused_conversion --> burns["BLNT burned"]
+    protocol_fees["Protocol-fee auction<br/>BLNT bids"] --> burns
+```
+
 The [mainnet token record](../deployments/mainnet-v3-token.json) captures the
 issuer lock, administrator handoff, premint, and transaction evidence. The
 [core deployment record](../deployments/mainnet-v3-core.json) captures the
@@ -173,6 +208,36 @@ rights.
 | Supply and borrow emissions | BLNT | Pool administrators may configure eligible supplier and borrower positions to share the 30% pool emission tranche. Authorized claims pay the accrued BLNT. |
 | Protocol-fee auction bidding | BLNT | A type-3 auction filler bids raw BLNT for accrued reserve-asset protocol credit. The exact BLNT bid is burned atomically. |
 | Protocol-replacement qualification | Canonical BLNT:XLM LP token | A candidate backstop must satisfy the emitter's strict designated-token balance comparison and queue rules; the initial designated token is canonical BLNT:XLM LP. |
+
+The diagram distinguishes raw BLNT, canonical BLNT-bearing LP tokens, and
+backstop shares. Its arrows show permitted utility paths, not guaranteed
+eligibility, liquidity, or returns.
+
+```mermaid
+flowchart TB
+    raw["Raw BLNT"]
+
+    raw --> pair["Pair with USDC or XLM"]
+    pair --> lp["Canonical BLNT-bearing LP token"]
+    lp --> backstop["Deposit into a configured backstop tier"]
+    backstop --> shares["Tier shares"]
+    shares --> interest["Potential realized borrower-interest gains"]
+    shares --> losses["Bad-debt, queue, LP-composition,<br/>and market-risk exposure"]
+    shares --> eligible["Eligible active, nonqueued shares"]
+    eligible --> compounded["BLNT emissions compounded into the originating LP<br/>and credited as additional active shares"]
+
+    lp --> designated["Canonical BLNT:XLM LP only"]
+    designated --> replacement["Protocol-replacement qualification"]
+
+    raw --> fee_bid["Type-3 protocol-fee auction bid"]
+    fee_bid --> burned["BLNT bid burned"]
+    fee_bid --> reserve_lot["Reserve-asset lot received by filler"]
+
+    pool_position["Configured supplier or borrower position"] --> direct_claim["Direct raw-BLNT emission claim"]
+
+    raw --> passive["Held outside an eligible position"]
+    passive --> no_rights["No automatic yield, governance,<br/>or treasury right"]
+```
 
 ### 4.1 Liquidity and backstop participation
 
