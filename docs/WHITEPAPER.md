@@ -175,8 +175,11 @@ same static assumptions, estimated borrower APY rises from approximately 20.9%
 at 95% utilization to 17,202.7% at 100%, while estimated supplier APY rises
 from approximately 15.5% to 5,288.6%. A borrow is rejected if its final
 utilization would exceed the reserve's configured maximum. The Fixed pool's
-initial USDC maximum is 90%; YieldBlent's is 95%, so neither permits additional
-USDC borrowing in the stress region.
+initial USDC maximum is 90%, and YieldBlent's is 95%. A borrow ending exactly
+at the applicable maximum passes this boundary check, subject to all other
+checks. The Fixed pool therefore cannot enter the illustrated stress region
+through a new borrow, while YieldBlent may accept one ending exactly at 95%
+but not above it.
 
 Supplier withdrawals use a separate liquidity boundary: they may raise
 utilization above the borrowing maximum provided final utilization remains
@@ -460,7 +463,7 @@ specific failure modes; they do not eliminate financial or technical risk.
 | Reserve-token and issuer risk | Upgradeable, clawbackable, deauthorizable, rebasing, fee-charging, or dishonest assets can impair custody and exits |
 | Access-controller risk | A permissioned pool depends on external controller correctness and availability for gated operations |
 | Liquidity and auction risk | Withdrawals, liquidations, bad-debt transfers, and interest realization depend on available assets and willing fillers |
-| Canonical Comet composition and pricing risk | Current Comet reserves determine tier valuation and the amount of underlying BLNT used to divide backstop emissions among eligible positions. Separately, the reserve-implied BLNT price, rather than a TWAP, anchors protocol-fee auctions. |
+| Canonical Comet composition and pricing risk | Current Comet reserves determine tier valuation and the underlying-BLNT weights used to divide backstop emissions first among reward-zone pools and then among each pool's eligible BLNT-bearing tiers. Within a tier, users share the resulting emission stream in proportion to their active shares. Separately, the reserve-implied BLNT price, rather than a TWAP, anchors protocol-fee auctions. |
 | Administrative configuration risk | Pool-local parameters, reserve choices, and emission weights can be poor without violating the protocol |
 | BLNT economic risk | Fixed token issuance, vesting, conversions, market sales, liquidity depth, and future migration drops can dilute or pressure price |
 | Runtime and storage risk | Stellar, Soroban, RPC, ledger limits, and contract-state expiration remain external operational dependencies |

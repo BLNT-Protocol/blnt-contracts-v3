@@ -207,7 +207,7 @@ rights.
 | Backstop emissions | BLNT compounded into a canonical LP tier | Active, nonqueued shares in canonical BLNT-bearing tiers may earn the 70% backstop emission tranche. A successful claim joins BLNT into the originating LP and credits additional active shares. |
 | Supply and borrow emissions | BLNT | Pool administrators may configure eligible supplier and borrower positions to share the 30% pool emission tranche. Authorized claims pay the accrued BLNT. |
 | Protocol-fee auction bidding | BLNT | A type-3 auction filler bids raw BLNT for accrued reserve-asset protocol credit. The exact BLNT bid is burned atomically. |
-| Protocol-replacement qualification | Canonical BLNT:XLM LP token | A candidate backstop must satisfy the emitter's strict designated-token balance comparison and queue rules; the initial designated token is canonical BLNT:XLM LP. |
+| Protocol-replacement qualification | Current emitter-designated comparison token | A candidate backstop must satisfy the emitter's strict designated-token balance comparison and queue rules. The initial comparison token is canonical BLNT:XLM LP; each successful replacement installs its candidate-declared comparison token for subsequent qualifications. |
 
 The diagram distinguishes raw BLNT, canonical BLNT-bearing LP tokens, and
 backstop shares. Its arrows show permitted utility paths, not guaranteed
@@ -226,8 +226,8 @@ flowchart TB
     shares --> eligible["Eligible active, nonqueued shares"]
     eligible --> compounded["BLNT emissions compounded into the originating LP<br/>and credited as additional active shares"]
 
-    lp --> designated["Canonical BLNT:XLM LP only"]
-    designated --> replacement["Protocol-replacement qualification"]
+    lp --> designated["Initial comparison token:<br/>canonical BLNT:XLM LP"]
+    designated --> replacement["Protocol-replacement qualification<br/>successful replacement installs its declared comparison token"]
 
     raw --> fee_bid["Type-3 protocol-fee auction bid"]
     fee_bid --> burned["BLNT bid burned"]
