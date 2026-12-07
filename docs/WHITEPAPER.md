@@ -156,6 +156,8 @@ an access controller, the position owner also needs reserve-borrow permission.
 V3 applies the same bounded request count, exact token-balance reconciliation,
 checked arithmetic, and reserve-safety rules to flash-loan submissions that it
 applies to other position-changing operations. The
+[flash-loan developer guide](FLASH_LOANS.md) provides the receiver ABI, a
+working Rust receiver pattern, and integration requirements. The
 [inherited lending specification](V2_SYSTEM_SPEC.md#v2-lending-001-request-model)
 and [V3 safety extensions](V3_SYSTEM_SPEC.md) define the normative behavior.
 
