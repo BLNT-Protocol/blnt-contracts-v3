@@ -5,7 +5,7 @@
 - **Document status:** Mainnet descriptive overview
 - **Protocol version:** BLNT V3
 - **Network:** Stellar public network
-- **Revision date:** 2026-11-28
+- **Revision date:** 2026-12-07
 
 BLNT V3 is an immutable lending protocol derived from Blend and designed to
 support both open cryptocurrency markets and markets involving real-world
@@ -23,10 +23,10 @@ must be corrected without changing the immutable BLNT V3 contracts.
 ## 1. Executive summary
 
 BLNT V3 provides isolated lending markets in which users may supply assets,
-post collateral, borrow, repay, liquidate unhealthy positions, and participate
-in pool-specific loss protection. Each pool defines its own reserves, oracle,
-risk parameters, administrator, optional access controller, and immutable
-backstop-tier configuration.
+post collateral, borrow, use flash loans, repay, liquidate unhealthy positions,
+and participate in pool-specific loss protection. Each pool defines its own
+reserves, oracle, risk parameters, administrator, optional access controller,
+and immutable backstop-tier configuration.
 
 The protocol extends the inherited Blend V2 design with:
 
@@ -129,7 +129,39 @@ sizing, and several auction calculations. Oracle availability and correctness
 are therefore critical pool-specific dependencies. Asset prices shown by an
 interface do not replace the exact oracle values used by the contracts.
 
-### 4.2 Utilization and rate response
+### 4.2 Zero-fee flash loans
+
+Each lending pool exposes a developer-facing `flash_loan` entry point. An
+authorized position owner specifies one configured reserve, an amount, a
+receiver contract, and accompanying pool requests. The pool first records the
+borrow liability, transfers the requested asset to the receiver, and calls
+`exec_op(from, asset, amount, 0)`. The zero passed to the receiver is the
+protocol flash-loan fee: BLNT V3 does not charge one. Stellar network resource
+and transaction fees still apply, as may fees charged by contracts used during
+the operation.
+
+The receiver may execute custom contract logic before the accompanying requests
+settle through the allowance path. A conventional flash loan repays the
+liability during that same atomic transaction. The protocol also permits some
+or all of it to remain as an ordinary liability, but only when the final
+position is sufficiently collateralized and healthy; ordinary borrower
+interest then applies. If a callback, transfer, authorization, permission,
+utilization, status, health, or custody check fails, the entire operation rolls
+back.
+
+Flash-loan availability is pool- and reserve-specific. The reserve must allow
+borrowing and have sufficient transferable liquidity, and the transaction must
+satisfy its final utilization limit and every other pool check. In a pool with
+an access controller, the position owner also needs reserve-borrow permission.
+V3 applies the same bounded request count, exact token-balance reconciliation,
+checked arithmetic, and reserve-safety rules to flash-loan submissions that it
+applies to other position-changing operations. The
+[flash-loan developer guide](FLASH_LOANS.md) provides the receiver ABI, a
+working Rust receiver pattern, and integration requirements. The
+[inherited lending specification](V2_SYSTEM_SPEC.md#v2-lending-001-request-model)
+and [V3 safety extensions](V3_SYSTEM_SPEC.md) define the normative behavior.
+
+### 4.3 Utilization and rate response
 
 Utilization is calculated independently for each reserve. It compares current
 borrower debt, including accrued interest, with the underlying value represented
@@ -191,7 +223,7 @@ reduction in supplier claims can also raise utilization; supplier deposits and
 borrower repayments reduce it. The extreme annualized projections are a
 deterrent signal and are unlikely to remain constant for a full year.
 
-### 4.3 Liquidation and bad debt
+### 4.4 Liquidation and bad debt
 
 An unhealthy position may enter a permissionless user-liquidation auction.
 The auction transfers a time-scaled combination of liabilities and collateral
@@ -204,7 +236,7 @@ is exhausted, the remaining loss is applied to suppliers of the affected
 reserve. Backstop capital reduces supplier exposure; it does not guarantee
 that suppliers cannot lose principal.
 
-### 4.4 Pool status and administration
+### 4.5 Pool status and administration
 
 Pool status restricts risk-increasing operations when queued backstop
 withdrawals become large relative to transferable active backstop value.
