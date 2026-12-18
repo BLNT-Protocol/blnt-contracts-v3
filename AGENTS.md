@@ -171,6 +171,18 @@ first:
 The normative specifications, not this summary, govern edge cases and exact
 accounting.
 
+## Contract release retirement
+
+- `v3.0.2` is the final canonical BLNT V3 contract release.
+- Keep `.github/workflows/release.yml` absent and flag any workflow or tool that
+  can publish V3 contract artifacts or create, update, or delete a
+  `v`-prefixed release tag.
+- Preserve the existing source and contract-artifact tags, releases, assets,
+  and deployment evidence. CI MAY reproduce and verify the deployed artifacts
+  but MUST NOT publish them as another V3 release.
+- Clearly labeled non-production evidence MAY use GitHub Releases only under a
+  non-`v`-prefixed tag with pinned provenance and checksums.
+
 ## Development workflow
 
 Before editing:
