@@ -37,6 +37,14 @@ dependency pins in this repository are frozen to the exact deployed WASMs.
 Contract behavior changes require a separately identified future protocol
 version and migration path; BLNT V3 cannot be patched in place.
 
+### Final contract release
+
+`v3.0.2` is the final BLNT V3 contract release. This repository no longer
+publishes V3 contract versions or accepts new `v`-prefixed release tags. CI
+continues to reproduce the deployed WASMs and verify their recorded hashes.
+Clearly labeled non-production evidence may still be published under a
+non-`v`-prefixed tag and does not constitute a V3 contract release.
+
 ## Mainnet deployment evidence
 
 Canonical mainnet addresses, creation transactions and timestamps, artifact

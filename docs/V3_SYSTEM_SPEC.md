@@ -43,6 +43,20 @@ desirable. Any intentional correction to deployed V3 behavior MUST target a
 separately identified future protocol version and be specified there as an
 explicit behavioral delta with regression tests and a reviewed migration path.
 
+#### 1.1.1 Contract release retirement
+
+`v3.0.2` is the final canonical BLNT V3 contract release. This repository MUST
+NOT publish a later V3 contract version, create, update, or delete a
+`v`-prefixed release tag, or contain an enabled workflow that publishes V3
+contract artifacts. Reproducing the deployed WASMs and verifying their hashes
+in CI does not authorize a new release.
+
+The existing `v3.0.2` source and contract-artifact tags and releases remain
+canonical provenance and MUST NOT be moved, deleted, or have their artifacts
+replaced. Clearly labeled, versioned non-production evidence MAY still be
+published under a non-`v`-prefixed tag when its provenance and checksum are
+pinned. Such evidence is not a BLNT V3 contract release.
+
 ### 1.2 Scoped carry
 
 Every calculation that invokes this subsection conserves its floor remainder
