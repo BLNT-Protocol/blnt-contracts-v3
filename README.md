@@ -13,6 +13,8 @@ contract specification is composed by
 [docs/SYSTEM_SPEC.md](docs/SYSTEM_SPEC.md). It inherits the frozen behavior in
 [docs/V2_SYSTEM_SPEC.md](docs/V2_SYSTEM_SPEC.md) and defines intentional V3
 changes in [docs/V3_SYSTEM_SPEC.md](docs/V3_SYSTEM_SPEC.md). The
+[pool deployment and operations guide](docs/POOL_DEPLOYMENT.md) is a technical
+runbook for teams launching or managing a BLNT V3 lending market. The
 [BLNT tokenomics overview](docs/TOKENOMICS.md) summarizes token utility, the
 mainnet launch allocation, backfill contracts, ongoing emissions, and burn
 paths. The
