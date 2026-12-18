@@ -567,10 +567,39 @@ idempotent skips.
 
 ## 8. Auctioneer service
 
-Soroban contracts do not create or fill auctions by themselves. At least one
-economically viable auction participant should continuously monitor the pool.
-Because the entry points are permissionless, independent auctioneers may run
-at the same time.
+Soroban contracts do not create or fill auctions by themselves. Continuous
+auction coverage is therefore a pool-safety requirement, not merely a yield
+optimization. Auction entry points are permissionless, so anyone can operate
+an auctioneer and independent auctioneers can provide redundancy, but that
+does not transfer operational responsibility away from the pool admin. Before
+activation and throughout the life of the market, the pool admin must ensure
+that at least one properly configured and funded auctioneer is actively
+monitoring the pool and can create and fill every supported auction type. The
+admin does not need to operate that auctioneer, but must not assume an
+unaffiliated participant will provide timely coverage.
+
+Timely auction handling matters because:
+
+- user liquidations transfer unhealthy liabilities and collateral to a healthy
+  filler before further interest accrual or adverse price movement can deepen
+  the shortfall; a completed full liquidation also hands any residual debt to
+  the backstop waterfall;
+- bad-debt auction creation and filling advance losses through the configured
+  backstop tiers before supplier default. Unresolved backstop liabilities
+  block backstop withdrawals, and supplier default cannot proceed while a
+  configured tier still has usable value;
+- interest auctions convert accrued take-rate credit into tier-token donations,
+  replenishing the backstop capital available to absorb future losses; and
+- protocol-fee auctions realize the protocol's BLNT buy-and-burn path. Delaying
+  them postpones fee realization and burning, although it does not directly
+  make a borrower position safer.
+
+A running process alone does not provide this coverage. Its filler must remain
+healthy and have the supported assets, collateral, trustlines, fee balance,
+and transaction capacity required to fill auctions. Profit thresholds can
+also leave a safety-critical auction unfilled; decide explicitly whether the
+bot's safety-driven `forceFill` policy should override its ordinary profit
+target, and monitor any resulting filler exposure.
 
 The BLNT V3 [auctioneer bot](https://github.com/BLNT-Protocol/auctioneer-bot)
 monitors user-liquidation, bad-debt, interest, and protocol-fee auctions. Its
@@ -629,6 +658,32 @@ optional operation:
 | Pool status | For every configured pool, read the current status, skip Setup and Admin Frozen, simulate `update_status()`, and submit only when it produces a transition. |
 | Custody surplus (optional) | When `gulp_reserve_surplus` is `true`, simulate `gulp(asset)` for every configured pool and reserve and submit only when it returns a positive custody surplus. The resulting amount is added to that reserve's backstop credit. This maintenance is disabled when the setting is absent or `false`. |
 | Emissions | When a configured pool is marked as a reward-zone member, call `backstop.distribute()` once per pass and `pool.gulp_emissions()` for each marked pool. Expected timing and no-work errors are skipped. |
+
+Keeper entry points are permissionless, but the pool admin remains responsible
+for ensuring that required keeper coverage is continuously available. The
+admin may operate the keeper or arrange for an independent operator, and the
+keeper does not need the admin key. Permissionless access should be used to
+provide redundancy, not as a reason to assume that someone else will run it.
+
+Treat continuous keeper coverage as required for any pool that:
+
+- uses a BLNT-bearing backstop asset (a canonical BLNT:XLM or BLNT:USDC tier).
+  Once the pool enters the reward zone, keeper calls checkpoint protocol
+  distribution and start or refresh its seven-day reserve-emission streams.
+  Without those calls, allocated emissions are not moved through the complete
+  distribution pipeline on schedule; or
+- supports a clawbackable reserve asset. A reserve issuer can claw tokens back
+  directly from pool custody, bypassing BLNT position accounting. The keeper
+  detects the resulting custody deficit and submits `reconcile_loss(asset)` so
+  the reserve applies the defined loss order. Until reconciliation succeeds,
+  reserve mutations that could let a position escape or absorb the deficit
+  remain blocked. Timely reconciliation realizes the loss in pool accounting,
+  unblocks affected mutations, and exposes any resulting unhealthy collateral
+  positions to the ordinary liquidation path.
+
+Continuous keeper coverage is also recommended for other active pools so that
+permissionless status maintenance is not dependent on incidental third-party
+activity.
 
 The standalone [BLNT V3 keeper](https://github.com/BLNT-Protocol/blnt-v3-keeper)
 provides the executable keeper and its default mainnet registry. A configured
@@ -712,11 +767,15 @@ verify and record:
       to launch without it has been explicitly approved.
 - [ ] Permissioned-pool controller behavior and user offboarding paths have
       been tested, if applicable.
-- [ ] Auction worker and filler accounts, supported assets, trustlines,
-      collateral, RPC, persistence, and alerts are ready.
-- [ ] The pool keeper's applicable emissions, custody-loss reconciliation,
-      custody-surplus gulp, and status-update paths have passed simulation and
-      failure-recovery tests.
+- [ ] The pool admin has arranged continuous auction coverage, including
+      healthy and funded worker and filler accounts, supported assets,
+      trustlines, collateral, RPC, persistence, alerts, and operational
+      redundancy.
+- [ ] The pool admin has arranged continuous keeper coverage when the pool
+      uses a BLNT-bearing backstop asset or supports a clawbackable reserve.
+      Applicable emissions, custody-loss reconciliation, custody-surplus gulp,
+      and status-update paths have passed simulation and failure-recovery
+      tests.
 - [ ] Emergency admin transactions for On-Ice (`2`) and Admin Frozen (`4`)
       have been rehearsed without exposing admin credentials.
 - [ ] The submitted `set_status(0)` simulation contains only the expected
